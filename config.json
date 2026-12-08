@@ -1,0 +1,121 @@
+{
+  "filters": {
+    "deal_types": [
+      "venda"
+    ],
+    "property_types": [
+      "apartamento",
+      "casa",
+      "sobrado"
+    ],
+    "min_price": null,
+    "max_price": 320000.0,
+    "ignore_price_on_request": true,
+    "min_bedrooms": null,
+    "min_suites": null,
+    "min_parking": null,
+    "min_area_m2": null,
+    "max_area_m2": null,
+    "neighborhoods_include": [],
+    "neighborhoods_exclude": [],
+    "keywords_include": [],
+    "keywords_exclude": [
+      "leilão",
+      "leilao",
+      "terreno sem casa"
+    ],
+    "only_maringa": true
+  },
+  "telegram_options": {
+    "send_photos": true,
+    "max_per_cycle": 10
+  },
+  "scheduler": {
+    "interval_minutes": 30,
+    "pages_per_source": 2,
+    "silent_first_run": false
+  },
+  "sources": [
+    {
+      "id": "chavesnamao",
+      "name": "Chaves na Mão (Agregador Maringá)",
+      "scraper_type": "chavesnamao",
+      "base_url": "https://www.chavesnamao.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Agregador com milhares de anúncios de diversas imobiliárias de Maringá-PR."
+    },
+    {
+      "id": "idealmaringa",
+      "name": "Ideal Maringá Imóveis (Rede Sub100)",
+      "scraper_type": "sub100_site",
+      "base_url": "https://www.idealimoveismga.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Imóveis residenciais e condomínios em Maringá (plataforma Sub100)."
+    },
+    {
+      "id": "cidadeverde",
+      "name": "Imobiliária Cidade Verde",
+      "scraper_type": "cidadeverde",
+      "base_url": "https://www.imobiliariacidadeverde.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Ampla carteira de apartamentos e casas em Maringá."
+    },
+    {
+      "id": "paiaguas",
+      "name": "Imobiliária Paiaguás (Rede Sub100)",
+      "scraper_type": "sub100_site",
+      "base_url": "https://www.imobiliariapaiaguas.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Forte atuação em Zona 01, Zona 07 e lançamentos em Maringá."
+    },
+    {
+      "id": "sandri",
+      "name": "Imobiliária Sandri (Rede Kenlo)",
+      "scraper_type": "kenlo",
+      "base_url": "https://www.sandri.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Imobiliária tradicional em Maringá na plataforma Kenlo."
+    },
+    {
+      "id": "ingaville",
+      "name": "Ingaville Imóveis (Rede Kenlo)",
+      "scraper_type": "kenlo",
+      "base_url": "https://www.ingaville.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Apartamentos, casas e Eurogarden em Maringá (plataforma Kenlo)."
+    },
+    {
+      "id": "lelo",
+      "name": "Lélo Imóveis",
+      "scraper_type": "lelo",
+      "base_url": "https://www.leloimoveis.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Imobiliária tradicional em Maringá desde 1989."
+    },
+    {
+      "id": "massaru",
+      "name": "Massaru Imóveis (Rede Sub100)",
+      "scraper_type": "sub100_site",
+      "base_url": "https://www.massaruimoveis.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Imobiliária tradicional de Maringá na plataforma Sub100."
+    },
+    {
+      "id": "silvioiwata",
+      "name": "Silvio Iwata Imóveis",
+      "scraper_type": "silvioiwata",
+      "base_url": "https://www.silvioiwata.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Uma das maiores e mais tradicionais imobiliárias de Maringá."
+    }
+  ]
+}

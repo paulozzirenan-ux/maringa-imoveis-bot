@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor de Imóveis — Maringá-PR → Telegram</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🏠</div>
+        <div>
+          <h1>Monitor Imobiliário Maringá-PR</h1>
+          <p class="subtitle">Busca automática nas imobiliárias da cidade com envio ao grupo do Telegram</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="statusBadge" class="status-pill idle">
+          <span class="dot"></span>
+          <span id="statusText">Pronto</span>
+        </div>
+        <button id="btnDryRun" class="btn btn-secondary" title="Busca os anúncios e mostra no painel sem enviar no Telegram">
+          🧪 Testar Busca
+        </button>
+        <button id="btnRunNow" class="btn btn-primary" title="Busca agora e envia os novos interessantes no Telegram">
+          🔍 Buscar e Enviar Agora
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Imóveis Coletados</span>
+        <strong id="kpiTotal" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card highlight">
+        <span class="kpi-label">⭐ Interessantes (Match)</span>
+        <strong id="kpiMatches" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">📤 Pendentes de Envio</span>
+        <strong id="kpiPending" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card success">
+        <span class="kpi-label">✅ Enviados ao Telegram</span>
+        <strong id="kpiSent" class="kpi-value">0</strong>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="listings">🏠 Anúncios</button>
+      <button class="tab" data-tab="filters">🎯 Filtros de Interesse</button>
+      <button class="tab" data-tab="sources">🌐 Imobiliárias &amp; Sites</button>
+      <button class="tab" data-tab="telegram">✈️ Telegram &amp; Agenda</button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: LISTINGS -->
+      <section id="tab-listings" class="tab-panel active">
+        <div class="toolbar">
+          <div class="view-pills">
+            <button class="pill active" data-view="matches">⭐ Interessantes</button>
+            <button class="pill" data-view="pending">📤 Pendentes</button>
+            <button class="pill" data-view="sent">✅ Enviados</button>
+            <button class="pill" data-view="all">📋 Todos</button>
+          </div>
+          <div class="toolbar-right">
+            <select id="filterSourceSelect" class="input select-sm">
+              <option value="">Todas as imobiliárias</option>
+            </select>
+            <input id="searchInput" type="search" class="input search-sm" placeholder="Buscar bairro, rua, título..." />
+            <button id="btnMarkAllSeen" class="btn btn-ghost btn-sm" title="Evita reenviar anúncios antigos no próximo ciclo">
+              ✓ Marcar todos vistos
+            </button>
+          </div>
+        </div>
+
+        <div id="listingsGrid" class="listings-grid"></div>
+        <div id="emptyListings" class="empty-state hidden">
+          <p>Nenhum anúncio encontrado nesta visualização.</p>
+          <p class="muted">Clique em <strong>🧪 Testar Busca</strong> ou <strong>🔍 Buscar e Enviar Agora</strong> para coletar os imóveis de Maringá.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: FILTERS -->
+      <section id="tab-filters" class="tab-panel">
+        <form id="filtersForm" class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2>Critérios de Anúncio Interessante</h2>
+              <p class="muted">Apenas imóveis que atenderem a todas as regras abaixo serão marcados como interessantes e enviados ao Telegram.</p>
+            </div>
+            <button type="submit" class="btn btn-primary">💾 Salvar Filtros</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group">
+              <label class="field-label">Tipo de Negócio</label>
+              <div class="check-row">
+                <label class="chip-check"><input type="checkbox" name="deal_types" value="venda" /> Compra (Venda)</label>
+                <label class="chip-check"><input type="checkbox" name="deal_types" value="aluguel" /> Aluguel</label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Tipos de Imóvel</label>
+              <div class="check-row">
+                <label class="chip-check"><input type="checkbox" name="property_types" value="apartamento" /> Apartamento</label>
+                <label class="chip-check"><input type="checkbox" name="property_types" value="casa" /> Casa</label>
+                <label class="chip-check"><input type="checkbox" name="property_types" value="sobrado" /> Sobrado</label>
+                <label class="chip-check"><input type="checkbox" name="property_types" value="terreno" /> Terreno</label>
+                <label class="chip-check"><input type="checkbox" name="property_types" value="comercial" /> Comercial</label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="minPrice">Preço Mínimo (R$)</label>
+              <input id="minPrice" type="number" step="5000" min="0" class="input" placeholder="Ex: 200000 (vazio = sem mín.)" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="maxPrice">Preço Máximo (R$)</label>
+              <input id="maxPrice" type="number" step="5000" min="0" class="input" placeholder="Ex: 800000 (vazio = sem máx.)" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="minBedrooms">Mínimo de Quartos</label>
+              <input id="minBedrooms" type="number" min="0" max="15" class="input" placeholder="Ex: 2" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="minSuites">Mínimo de Suítes</label>
+              <input id="minSuites" type="number" min="0" max="10" class="input" placeholder="Ex: 1" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="minParking">Mínimo de Vagas</label>
+              <input id="minParking" type="number" min="0" max="10" class="input" placeholder="Ex: 1" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Área (m²)</label>
+              <div class="inline-pair">
+                <input id="minArea" type="number" min="0" class="input" placeholder="Mín. m²" />
+                <input id="maxArea" type="number" min="0" class="input" placeholder="Máx. m²" />
+              </div>
+            </div>
+          </div>
+
+          <div class="switches-row">
+            <label class="toggle-line">
+              <input id="ignorePriceOnRequest" type="checkbox" />
+              <span>Ignorar imóveis com preço "Sob consulta"</span>
+            </label>
+            <label class="toggle-line">
+              <input id="onlyMaringa" type="checkbox" />
+              <span>Aceitar apenas imóveis em Maringá-PR (ignorar Sarandi, Paiçandu, Porto Rico, etc.)</span>
+            </label>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="form-grid">
+            <div class="field-group full">
+              <label class="field-label" for="neighborhoodsInclude">Bairros / Zonas Desejados (separados por vírgula — deixe vazio para aceitar toda Maringá)</label>
+              <input id="neighborhoodsInclude" type="text" class="input" placeholder="Ex: Zona 01, Zona 07, Novo Centro, Eurogarden, Jardim Aclimação" />
+              <div class="quick-chips" id="maringaQuickChips">
+                <span class="muted">Atalhos de Maringá:</span>
+              </div>
+            </div>
+
+            <div class="field-group full">
+              <label class="field-label" for="neighborhoodsExclude">Bairros para Ignorar (separados por vírgula)</label>
+              <input id="neighborhoodsExclude" type="text" class="input" placeholder="Ex: Zona Rural, Distrito" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="keywordsInclude">Palavras-chave Desejadas (ao menos uma — vazio = qualquer)</label>
+              <input id="keywordsInclude" type="text" class="input" placeholder="Ex: sacada gourmet, piscina, mobiliado" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="keywordsExclude">Palavras-chave Bloqueadas (separadas por vírgula)</label>
+              <input id="keywordsExclude" type="text" class="input" placeholder="Ex: leilão, permuta, terreno sem casa" />
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 3: SOURCES -->
+      <section id="tab-sources" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Imobiliárias e Portais Monitorados</h2>
+              <p class="muted">Ative ou desative as fontes de Maringá-PR que deseja monitorar.</p>
+            </div>
+          </div>
+          <div id="sourcesList" class="sources-list"></div>
+        </div>
+
+        <form id="addSourceForm" class="card form-card" style="margin-top: 18px;">
+          <div class="card-header">
+            <div>
+              <h3>➕ Adicionar Outra Imobiliária de Maringá</h3>
+              <p class="muted">Muitas imobiliárias de Maringá usam a plataforma <strong>Sub100</strong> ou <strong>Kenlo</strong>. Escolha o tipo ou use o modo Genérico colando a URL de busca.</p>
+            </div>
+            <button type="submit" class="btn btn-primary">Adicionar Site</button>
+          </div>
+          <div class="form-grid three">
+            <div class="field-group">
+              <label class="field-label" for="customName">Nome da Imobiliária</label>
+              <input id="customName" type="text" class="input" required placeholder="Ex: Imobiliária Exemplo" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="customType">Plataforma do Site</label>
+              <select id="customType" class="input">
+                <option value="sub100_site">Rede Sub100 (informe o domínio)</option>
+                <option value="kenlo">Rede Kenlo (informe o domínio)</option>
+                <option value="generic">Genérico (cole a URL da página de busca)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="customUrl">URL do Site / Busca</label>
+              <input id="customUrl" type="url" class="input" required placeholder="https://www.imobiliaria.com.br" />
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 4: TELEGRAM & SCHEDULER -->
+      <section id="tab-telegram" class="tab-panel">
+        <div class="two-col">
+          <form id="telegramForm" class="card form-card">
+            <div class="card-header">
+              <div>
+                <h2>Configuração do Bot do Telegram</h2>
+                <p class="muted">Conecte o bot ao grupo onde deseja receber os imóveis interessantes.</p>
+              </div>
+              <button type="submit" class="btn btn-primary">💾 Salvar</button>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="botToken">Bot Token (gerado no @BotFather)</label>
+              <input id="botToken" type="password" class="input" placeholder="1234567890:ABCdefGHIjklMNO..." autocomplete="off" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="chatId">Chat ID do Grupo no Telegram</label>
+              <div class="inline-pair">
+                <input id="chatId" type="text" class="input" placeholder="Ex: -1001234567890" />
+                <button type="button" id="btnDetectChat" class="btn btn-secondary">🔎 Detectar Grupo</button>
+              </div>
+              <div id="detectedChats" class="detected-chats hidden"></div>
+            </div>
+
+            <div class="switches-row">
+              <label class="toggle-line">
+                <input id="telegramEnabled" type="checkbox" />
+                <span><strong>Ativar envio automático</strong> de novos imóveis interessantes</span>
+              </label>
+              <label class="toggle-line">
+                <input id="sendPhotos" type="checkbox" />
+                <span>Enviar foto do imóvel junto com o anúncio</span>
+              </label>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="maxPerCycle">Máximo de mensagens enviadas por ciclo</label>
+              <input id="maxPerCycle" type="number" min="1" max="50" class="input" />
+            </div>
+
+            <div class="actions-row">
+              <button type="button" id="btnTestTelegram" class="btn btn-secondary">📨 Enviar Mensagem de Teste</button>
+            </div>
+
+            <hr class="divider" />
+
+            <h3>⏱ Agendamento Automático</h3>
+            <div class="switches-row">
+              <label class="toggle-line">
+                <input id="schedEnabled" type="checkbox" />
+                <span>Rodar busca automaticamente em segundo plano</span>
+              </label>
+              <label class="toggle-line">
+                <input id="silentFirstRun" type="checkbox" />
+                <span>Primeira varredura silenciosa (marca os atuais como vistos sem disparar alertas)</span>
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <div class="field-group">
+                <label class="field-label" for="intervalMinutes">Intervalo entre buscas (minutos)</label>
+                <input id="intervalMinutes" type="number" min="5" max="1440" class="input" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="pagesPerSource">Páginas coletadas por imobiliária</label>
+                <input id="pagesPerSource" type="number" min="1" max="5" class="input" />
+              </div>
+            </div>
+          </form>
+
+          <div class="side-stack">
+            <div class="card">
+              <h3>📖 Como configurar em 2 minutos</h3>
+              <ol class="guide-steps">
+                <li>No Telegram, abra o <strong>@BotFather</strong>, envie <code>/newbot</code> e copie o <strong>Bot Token</strong>.</li>
+                <li>Crie um grupo no Telegram (ou use um existente) e adicione o seu bot como membro/administrador.</li>
+                <li>Envie qualquer mensagem no grupo (ex: <code>/start</code>).</li>
+                <li>Cole o <strong>Bot Token</strong> ao lado e clique em <strong>🔎 Detectar Grupo</strong> — o Chat ID será preenchido automaticamente!</li>
+                <li>Clique em <strong>💾 Salvar</strong> e depois em <strong>📨 Enviar Mensagem de Teste</strong>.</li>
+              </ol>
+              <p class="muted" id="nextRunInfo" style="margin-top: 12px;"></p>
+            </div>
+
+            <div class="card">
+              <h3>☁️ Nuvem Grátis 24h (GitHub Actions)</h3>
+              <p class="muted" style="margin-top:6px;">
+                Sempre que você salva seus filtros ou imobiliárias neste painel, o arquivo <code>config.json</code> do projeto é atualizado automaticamente (sem incluir seu token do Telegram).
+              </p>
+              <div class="actions-row" style="margin-top:12px;">
+                <a href="/api/cloud-config/download" class="btn btn-secondary btn-sm" style="text-decoration:none;">📥 Baixar config.json para o GitHub</a>
+              </div>
+              <p class="muted" style="margin-top:8px;">Veja o passo a passo completo em <code>NUVEM_GRATIS.md</code>.</p>
+            </div>
+
+            <div class="card">
+              <h3>📜 Histórico de Varreduras</h3>
+              <div id="logsList" class="logs-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
