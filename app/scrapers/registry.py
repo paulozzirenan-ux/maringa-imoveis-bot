@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from app.models import SourceConfig
+from typing import Optional
+
+from app.models import FilterConfig, SourceConfig
 from app.scrapers.base import BaseScraper
 from app.scrapers.chavesnamao import ChavesNaMaoScraper
 from app.scrapers.cidadeverde import CidadeVerdeScraper
@@ -23,6 +25,6 @@ SCRAPER_MAP: dict[str, type[BaseScraper]] = {
 }
 
 
-def build_scraper(source: SourceConfig) -> BaseScraper:
+def build_scraper(source: SourceConfig, filters: Optional[FilterConfig] = None) -> BaseScraper:
     cls = SCRAPER_MAP.get(source.scraper_type, GenericRealEstateScraper)
-    return cls(source)
+    return cls(source, filters=filters)

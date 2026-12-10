@@ -9,7 +9,7 @@ from urllib.parse import urljoin
 import httpx
 
 from app.filters import normalize_text
-from app.models import DealType, Listing, PropertyType, SourceConfig
+from app.models import DealType, FilterConfig, Listing, PropertyType, SourceConfig
 
 DEFAULT_HEADERS = {
     "User-Agent": (
@@ -113,8 +113,9 @@ def clean_whitespace(text: str) -> str:
 
 
 class BaseScraper(ABC):
-    def __init__(self, source: SourceConfig):
+    def __init__(self, source: SourceConfig, filters: Optional[FilterConfig] = None):
         self.source = source
+        self.filters = filters
 
     async def fetch_html(self, client: httpx.AsyncClient, url: str) -> str:
         resp = await client.get(url, headers=DEFAULT_HEADERS, follow_redirects=True)

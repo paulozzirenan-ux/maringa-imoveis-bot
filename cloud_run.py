@@ -51,9 +51,9 @@ def save_sent_state(sent: dict[str, str], path: Path = STATE_FILE) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-async def scrape_source(client: httpx.AsyncClient, src, deal_types, prop_types, max_pages) -> tuple[str, list[Listing], str]:
+async def scrape_source(client: httpx.AsyncClient, src, deal_types, prop_types, max_pages, filters=None) -> tuple[str, list[Listing], str]:
     try:
-        scraper = build_scraper(src)
+        scraper = build_scraper(src, filters=filters)
         items = await scraper.scrape(
             client=client,
             deal_types=deal_types,
@@ -113,7 +113,7 @@ async def run_cloud_cycle(dry_run: bool = False, seed_only: bool = False) -> int
 
     async with httpx.AsyncClient(timeout=25.0, follow_redirects=True) as client:
         results = await asyncio.gather(
-            *(scrape_source(client, s, deal_types, prop_types, max_pages) for s in active_sources)
+            *(scrape_source(client, s, deal_types, prop_types, max_pages, cfg.filters) for s in active_sources)
         )
 
     total_scraped = 0

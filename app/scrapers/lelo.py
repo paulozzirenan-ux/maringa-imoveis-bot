@@ -19,6 +19,44 @@ from app.scrapers.base import (
 class LeloScraper(BaseScraper):
     """Scraper para Lélo Imóveis (Maringá-PR)."""
 
+    def _build_base_paths(self, deal_types: list[DealType], property_types: list[str]) -> list[tuple[str, DealType]]:
+        base = self.source.base_url.rstrip("/")
+        f = self.filters
+
+        type_slugs: list[str] = []
+        if property_types:
+            if "apartamento" in property_types:
+                type_slugs.append("apartamento")
+            if "casa" in property_types:
+                type_slugs.append("casa-residencial")
+            if "sobrado" in property_types:
+                type_slugs.append("sobrado")
+            if "terreno" in property_types:
+                type_slugs.append("terreno")
+            if "comercial" in property_types:
+                type_slugs.append("comercial")
+        if not type_slugs:
+            type_slugs = [""]
+
+        paths: list[tuple[str, DealType]] = []
+        for deal in deal_types:
+            deal_slug = "venda" if deal == "venda" else "locacao"
+            for tslug in type_slugs:
+                parts = [deal_slug]
+                if tslug:
+                    parts.append(tslug)
+                if f is None or f.only_maringa:
+                    parts.append("em-maringa")
+                if f is not None:
+                    if f.min_price is not None and f.min_price > 0:
+                        parts.append(f"de-{int(f.min_price)}")
+                    if f.max_price is not None and f.max_price > 0:
+                        parts.append(f"ate-{int(f.max_price)}")
+                # Ordena pelos imóveis cadastrados mais recentemente
+                parts.append("desc-imoveldataincluido")
+                paths.append((f"{base}/imoveis/{'-'.join(parts)}", deal))
+        return paths
+
     async def scrape(
         self,
         client: httpx.AsyncClient,
@@ -26,26 +64,28 @@ class LeloScraper(BaseScraper):
         property_types: list[str],
         max_pages: int = 2,
     ) -> list[Listing]:
-        base = self.source.base_url.rstrip("/")
         results: list[Listing] = []
         seen: set[str] = set()
 
-        for deal in deal_types:
-            slug = "venda" if deal == "venda" else "locacao"
+        for path_url, deal in self._build_base_paths(deal_types, property_types):
             for page in range(1, max(1, max_pages) + 1):
-                url = f"{base}/imoveis/{slug}" if page == 1 else f"{base}/imoveis/{slug}/pagina-{page}"
+                url = path_url if page == 1 else f"{path_url}-pagina-{page}"
                 try:
                     html_text = await self.fetch_html(client, url)
                 except Exception:
-                    continue
+                    break
 
                 page_items = self._parse_page(html_text, deal)
                 if not page_items:
                     break
+                new_in_page = 0
                 for item in page_items:
                     if item.uid not in seen:
                         seen.add(item.uid)
                         results.append(item)
+                        new_in_page += 1
+                if new_in_page == 0 or len(page_items) < 12:
+                    break
 
         return results
 
@@ -103,6 +143,10 @@ class LeloScraper(BaseScraper):
             parking = int(m_park.group(1)) if m_park else (1 if "com-garagem" in href else None)
 
             area_m2 = parse_float_area(raw_text) or parse_float_area(img_alt)
+            if area_m2 is None:
+                m_slug_area = re.search(r"-(\d+(?:[\.,]\d+)?)m2\b", href, re.I)
+                if m_slug_area:
+                    area_m2 = parse_float_area(f"{m_slug_area.group(1)} m²")
             prop_label = parts[1] if len(parts) > 1 and ext_id else (parts[0] if parts else "Imóvel")
             title = img_alt or f"{prop_label} em {neighborhood or city}"
             prop_type = classify_property_type(f"{prop_label} {title} {href}")

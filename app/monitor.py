@@ -45,7 +45,7 @@ class MonitorService:
 
                 async with httpx.AsyncClient(timeout=25.0, follow_redirects=True) as client:
                     tasks = [
-                        self._scrape_one(client, src, deal_types, prop_types, max_pages)
+                        self._scrape_one(client, src, deal_types, prop_types, max_pages, config.filters)
                         for src in sources
                     ]
                     results = await asyncio.gather(*tasks)
@@ -126,9 +126,9 @@ class MonitorService:
             logs = self.db.list_run_logs(limit=1)
             return logs[0]
 
-    async def _scrape_one(self, client, src, deal_types, prop_types, max_pages):
+    async def _scrape_one(self, client, src, deal_types, prop_types, max_pages, filters=None):
         try:
-            scraper = build_scraper(src)
+            scraper = build_scraper(src, filters=filters)
             items = await scraper.scrape(
                 client=client,
                 deal_types=deal_types,
