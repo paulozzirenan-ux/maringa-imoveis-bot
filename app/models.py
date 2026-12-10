@@ -102,7 +102,7 @@ class RunLog(BaseModel):
 
 class CreateCustomSourceRequest(BaseModel):
     name: str
-    scraper_type: Literal["sub100_site", "kenlo", "generic"] = "generic"
+    scraper_type: Literal["sub100_site", "kenlo", "praedium", "generic"] = "generic"
     base_url: str
     notes: str = ""
 

@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.cloud_config import CONFIG_FILE, export_cloud_config
+from app.cloud_config import CONFIG_FILE, export_cloud_config, import_cloud_config
 from app.database import Database
 from app.filters import evaluate_listing
 from app.models import AppConfig, CreateCustomSourceRequest, SourceConfig
@@ -65,6 +65,12 @@ def sync_scheduler() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    try:
+        if import_cloud_config(db):
+            logger.info("Filtros e fontes carregados automaticamente de %s.", CONFIG_FILE.name)
+            db.reevaluate_all_listings(lambda item: evaluate_listing(item, db.get_config().filters))
+    except Exception:
+        logger.exception("Falha ao importar %s na inicialização; mantendo banco local.", CONFIG_FILE.name)
     scheduler.start()
     sync_scheduler()
     yield

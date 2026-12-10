@@ -81,6 +81,22 @@ DEFAULT_SOURCES: list[SourceConfig] = [
         enabled=True,
         notes="Apartamentos, casas e Eurogarden em Maringá (plataforma Kenlo).",
     ),
+    SourceConfig(
+        id="abrao",
+        name="Imobiliária Abrão (Rede Kenlo)",
+        scraper_type="kenlo",
+        base_url="https://www.imobiliariaabrao.com.br",
+        enabled=True,
+        notes="Imobiliária de Maringá na plataforma Kenlo.",
+    ),
+    SourceConfig(
+        id="somaimob",
+        name="Soma Soluções Imobiliárias (Praedium)",
+        scraper_type="praedium",
+        base_url="https://somaimob.com.br",
+        enabled=True,
+        notes="Apartamentos, casas e sobrados em Maringá (plataforma Praedium).",
+    ),
 ]
 
 
@@ -259,6 +275,39 @@ class Database:
         with self._connect() as conn:
             cur = conn.execute("DELETE FROM sources WHERE id = ? AND is_custom = 1", (source_id,))
             return cur.rowcount > 0
+
+    def sync_sources(self, sources: list[SourceConfig]) -> None:
+        if not sources:
+            return
+        incoming_ids = {s.id for s in sources}
+        with self._connect() as conn:
+            for src in sources:
+                conn.execute(
+                    """
+                    INSERT INTO sources (id, name, scraper_type, base_url, enabled, is_custom, notes)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                        name = excluded.name,
+                        scraper_type = excluded.scraper_type,
+                        base_url = excluded.base_url,
+                        enabled = excluded.enabled,
+                        is_custom = excluded.is_custom,
+                        notes = excluded.notes
+                    """,
+                    (
+                        src.id,
+                        src.name,
+                        src.scraper_type,
+                        src.base_url.rstrip("/"),
+                        1 if src.enabled else 0,
+                        1 if src.is_custom else 0,
+                        src.notes,
+                    ),
+                )
+            existing_custom = conn.execute("SELECT id FROM sources WHERE is_custom = 1").fetchall()
+            for row in existing_custom:
+                if row["id"] not in incoming_ids:
+                    conn.execute("DELETE FROM sources WHERE id = ? AND is_custom = 1", (row["id"],))
 
     # ---------- Listings ----------
     def has_any_listings(self) -> bool:

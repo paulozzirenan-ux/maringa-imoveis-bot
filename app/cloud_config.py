@@ -59,3 +59,27 @@ def load_cloud_config(path: Path = CONFIG_FILE) -> tuple[AppConfig, list[SourceC
     )
     sources = [SourceConfig.model_validate(s) for s in (raw.get("sources") or [])]
     return cfg, sources
+
+
+def import_cloud_config(db: Database, path: Path = CONFIG_FILE) -> bool:
+    """
+    Sincroniza filtros, opções de envio/agendamento e fontes a partir do config.json
+    para o banco local, preservando credenciais locais do Telegram (bot_token, chat_id, enabled).
+    """
+    if not path.exists():
+        return False
+
+    cloud_cfg, cloud_sources = load_cloud_config(path)
+    local_cfg = db.get_config()
+
+    local_cfg.filters = cloud_cfg.filters
+    local_cfg.telegram.send_photos = cloud_cfg.telegram.send_photos
+    local_cfg.telegram.max_per_cycle = cloud_cfg.telegram.max_per_cycle
+    local_cfg.scheduler.interval_minutes = cloud_cfg.scheduler.interval_minutes
+    local_cfg.scheduler.pages_per_source = cloud_cfg.scheduler.pages_per_source
+    local_cfg.scheduler.silent_first_run = cloud_cfg.scheduler.silent_first_run
+
+    db.save_config(local_cfg)
+    if cloud_sources:
+        db.sync_sources(cloud_sources)
+    return True

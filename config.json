@@ -116,6 +116,24 @@
       "enabled": true,
       "is_custom": false,
       "notes": "Uma das maiores e mais tradicionais imobiliárias de Maringá."
+    },
+    {
+      "id": "abrao",
+      "name": "Imobiliária Abrão (Rede Kenlo)",
+      "scraper_type": "kenlo",
+      "base_url": "https://www.imobiliariaabrao.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Imobiliária de Maringá na plataforma Kenlo."
+    },
+    {
+      "id": "somaimob",
+      "name": "Soma Soluções Imobiliárias (Praedium)",
+      "scraper_type": "praedium",
+      "base_url": "https://somaimob.com.br",
+      "enabled": true,
+      "is_custom": false,
+      "notes": "Apartamentos, casas e sobrados em Maringá (plataforma Praedium)."
     }
   ]
 }
