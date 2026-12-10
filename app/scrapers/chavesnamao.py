@@ -38,10 +38,28 @@ class ChavesNaMaoScraper(BaseScraper):
             if want_other or (not want_apt and not want_house):
                 paths.append((f"https://www.chavesnamao.com.br/imoveis-{suffix}/pr-maringa/", deal))
 
+        filtro_parts: list[str] = []
+        f = self.filters
+        if f is not None:
+            if f.min_price is not None and f.min_price > 0:
+                filtro_parts.append(f"pmin:{int(f.min_price)}")
+            if f.max_price is not None and f.max_price > 0:
+                filtro_parts.append(f"pmax:{int(f.max_price)}")
+            if f.min_area_m2 is not None and f.min_area_m2 > 0:
+                filtro_parts.append(f"amin:{int(f.min_area_m2)}")
+            if f.max_area_m2 is not None and f.max_area_m2 > 0:
+                filtro_parts.append(f"amax:{int(f.max_area_m2)}")
+        filtro_qs = f"filtro={','.join(filtro_parts)}" if filtro_parts else ""
+
         urls: list[tuple[str, DealType]] = []
         for base_url, deal in paths:
             for page in range(1, max(1, max_pages) + 1):
-                url = base_url if page == 1 else f"{base_url}?pagina={page}"
+                params: list[str] = []
+                if filtro_qs:
+                    params.append(filtro_qs)
+                if page > 1:
+                    params.append(f"pg={page}")
+                url = f"{base_url}?{'&'.join(params)}" if params else base_url
                 urls.append((url, deal))
         return urls
 

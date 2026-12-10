@@ -44,33 +44,41 @@ class CidadeVerdeScraper(BaseScraper):
                 except Exception:
                     continue
 
-                items = self._parse_next_data(html_text, deal)
+                items, total_available = self._parse_next_data(html_text, deal)
                 if not items:
                     break
+                new_in_page = 0
                 for item in items:
                     if item.uid not in seen:
                         seen.add(item.uid)
                         results.append(item)
+                        new_in_page += 1
+                if new_in_page == 0 or (total_available is not None and len(results) >= total_available):
+                    break
 
         return results
 
-    def _parse_next_data(self, html_text: str, deal: DealType) -> list[Listing]:
+    def _parse_next_data(self, html_text: str, deal: DealType) -> tuple[list[Listing], int | None]:
         m = re.search(r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', html_text, re.S)
         if not m:
-            return []
+            return [], None
         try:
             data = json.loads(m.group(1))
         except Exception:
-            return []
+            return [], None
 
-        imoveis = (
+        buscar_data = (
             data.get("props", {})
             .get("pageProps", {})
             .get("initialBuscarData", {})
-            .get("imoveis", [])
         )
+        if not isinstance(buscar_data, dict):
+            return [], None
+        total_raw = buscar_data.get("imoveisTotal")
+        total_available = int(total_raw) if isinstance(total_raw, (int, float)) else None
+        imoveis = buscar_data.get("imoveis", [])
         if not isinstance(imoveis, list):
-            return []
+            return [], total_available
 
         # Also map URLs from ItemList JSON-LD if available
         code_to_url: dict[str, str] = {}
@@ -140,7 +148,7 @@ class CidadeVerdeScraper(BaseScraper):
                     image_url=image_url,
                 )
             )
-        return listings
+        return listings, total_available
 
     @staticmethod
     def _to_int(val: Any) -> int | None:
