@@ -57,7 +57,7 @@ def format_listing_caption(item: Listing) -> str:
         specs.append(f"🚗 {item.parking} {'vaga' if item.parking == 1 else 'vagas'}")
     if item.area_m2:
         area_str = f"{item.area_m2:.0f}" if item.area_m2 == int(item.area_m2) else f"{item.area_m2:.1f}".replace(".", ",")
-        specs.append(f"📏 {area_str} m²")
+        specs.append(f"📏 {area_str} m² úteis")
 
     lines = [
         f"<b>{prop_label} • {deal_label}</b>",

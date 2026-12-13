@@ -13,7 +13,7 @@ from app.scrapers.base import (
     extract_int_before,
     make_uid,
     parse_brl_price,
-    parse_float_area,
+    parse_usable_area,
 )
 
 
@@ -120,7 +120,8 @@ class SilvioIwataScraper(BaseScraper):
             suites = extract_int_before(raw_text, r"su[íi]tes?")
             bathrooms = extract_int_before(raw_text, r"banheiros?")
             parking = extract_int_before(raw_text, r"vagas?")
-            area_m2 = parse_float_area(raw_text)
+            # Na Silvio Iwata, usar apenas área marcada como Privativos/Útil/Construída (ignorar Total)
+            area_m2 = parse_usable_area(raw_text)
 
             img = card.find("img")
             image_url = ""

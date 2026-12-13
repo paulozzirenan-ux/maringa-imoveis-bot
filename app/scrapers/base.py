@@ -83,6 +83,29 @@ def parse_float_area(text: str | int | float | None) -> Optional[float]:
         return None
 
 
+def parse_usable_area(text: str | None) -> Optional[float]:
+    """
+    Extrai SOMENTE área útil / privativa / construída de um texto,
+    ignorando explicitamente metragens marcadas como área total ou terreno.
+    """
+    if not text:
+        return None
+    s = str(text)
+    patterns = (
+        # Ex: "50,55 | m² útil", "44 m² | Privativos", "65 m² privativa", "80 m² construída"
+        r"(\d+(?:[\.,]\d+)?)\s*(?:\|\s*)?m(?:²|2)\s*(?:\|\s*)?(?:privativ\w*|[úu]til|[úu]teis|constru[íi]d\w*)",
+        # Ex: "65 m² de área útil", "65m² área privativa"
+        r"(\d+(?:[\.,]\d+)?)\s*m(?:²|2)\s*(?:de\s+)?[áa]rea\s*(?:privativ\w*|[úu]til|constru[íi]d\w*)",
+        # Ex: "Área útil: 65 m²", "Área privativa | 65,5 m²"
+        r"[áa]rea\s*(?:privativ\w*|[úu]til|constru[íi]d\w*)\s*(?:de\s*)?[:\-|]?\s*(\d+(?:[\.,]\d+)?)\s*m(?:²|2)",
+    )
+    for pat in patterns:
+        m = re.search(pat, s, re.I)
+        if m:
+            return parse_float_area(f"{m.group(1)} m²")
+    return None
+
+
 def extract_int_before(text: str, pattern: str) -> Optional[int]:
     m = re.search(rf"(\d+)\s*(?:\|\s*)?(?:{pattern})", text, re.I)
     if not m:

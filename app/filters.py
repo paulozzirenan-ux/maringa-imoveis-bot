@@ -59,13 +59,13 @@ def evaluate_listing(listing: Listing, cfg: FilterConfig) -> tuple[bool, str]:
         if listing.parking is None or listing.parking < cfg.min_parking:
             return False, f"Menos de {cfg.min_parking} vagas"
 
-    # 6. Area
+    # 6. Area (somente área útil / privativa)
     if cfg.min_area_m2 is not None and cfg.min_area_m2 > 0:
         if listing.area_m2 is None or listing.area_m2 < cfg.min_area_m2:
-            return False, f"Área menor que {cfg.min_area_m2:.0f} m²"
+            return False, f"Área útil menor que {cfg.min_area_m2:.0f} m²"
     if cfg.max_area_m2 is not None and cfg.max_area_m2 > 0:
         if listing.area_m2 is not None and listing.area_m2 > cfg.max_area_m2:
-            return False, f"Área maior que {cfg.max_area_m2:.0f} m²"
+            return False, f"Área útil maior que {cfg.max_area_m2:.0f} m²"
 
     # 7. Neighborhoods include / exclude
     neigh_blob = normalize_text(f"{listing.neighborhood} {listing.address} {listing.title}")

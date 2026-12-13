@@ -14,6 +14,7 @@ from app.scrapers.base import (
     make_uid,
     parse_brl_price,
     parse_float_area,
+    parse_usable_area,
 )
 
 
@@ -118,7 +119,12 @@ class CidadeVerdeScraper(BaseScraper):
             suites = self._to_int(raw.get("suites"))
             bathrooms = self._to_int(raw.get("banheiros"))
             parking = self._to_int(raw.get("vagas") or raw.get("garagens"))
-            area_m2 = parse_float_area(raw.get("areaUtil") or raw.get("areaPrivativa") or raw.get("areaTotal") or title)
+            # Nunca usar areaTotal como fallback; priorizar areaUtil/areaPrivativa ou área útil no título
+            area_m2 = parse_float_area(raw.get("areaUtil") or raw.get("areaPrivativa"))
+            if area_m2 is None:
+                area_m2 = parse_usable_area(title)
+            if area_m2 is None and title and not re.search(r"\b(?:total|terreno)\b", title, re.I):
+                area_m2 = parse_float_area(title)
 
             image_url = str(raw.get("image") or raw.get("thumbnail") or "")
             tipo_raw = str(raw.get("tipoImovel") or "")

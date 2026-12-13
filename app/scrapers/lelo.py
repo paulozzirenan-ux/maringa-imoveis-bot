@@ -12,7 +12,7 @@ from app.scrapers.base import (
     clean_whitespace,
     make_uid,
     parse_brl_price,
-    parse_float_area,
+    parse_usable_area,
 )
 
 
@@ -52,6 +52,10 @@ class LeloScraper(BaseScraper):
                         parts.append(f"de-{int(f.min_price)}")
                     if f.max_price is not None and f.max_price > 0:
                         parts.append(f"ate-{int(f.max_price)}")
+                    if f.min_area_m2 is not None and f.min_area_m2 > 0:
+                        parts.append(f"de-{int(f.min_area_m2)}m2")
+                    if f.max_area_m2 is not None and f.max_area_m2 > 0:
+                        parts.append(f"ate-{int(f.max_area_m2)}m2")
                 # Ordena pelos imóveis cadastrados mais recentemente
                 parts.append("desc-imoveldataincluido")
                 paths.append((f"{base}/imoveis/{'-'.join(parts)}", deal))
@@ -142,11 +146,8 @@ class LeloScraper(BaseScraper):
             m_park = re.search(r"-(\d+)-vagas?", href)
             parking = int(m_park.group(1)) if m_park else (1 if "com-garagem" in href else None)
 
-            area_m2 = parse_float_area(raw_text) or parse_float_area(img_alt)
-            if area_m2 is None:
-                m_slug_area = re.search(r"-(\d+(?:[\.,]\d+)?)m2\b", href, re.I)
-                if m_slug_area:
-                    area_m2 = parse_float_area(f"{m_slug_area.group(1)} m²")
+            # Na Lélo, o primeiro m² do card e o slug da URL são ÁREA TOTAL; extrair SOMENTE m² útil
+            area_m2 = parse_usable_area(raw_text) or parse_usable_area(img_alt)
             prop_label = parts[1] if len(parts) > 1 and ext_id else (parts[0] if parts else "Imóvel")
             title = img_alt or f"{prop_label} em {neighborhood or city}"
             prop_type = classify_property_type(f"{prop_label} {title} {href}")

@@ -142,7 +142,13 @@ class Sub100SiteScraper(BaseScraper):
                 prop_word = "Apartamento" if "apartamento" in full_url else ("Casa/Sobrado" if "casa" in full_url or "sobrado" in full_url else "Imóvel")
                 title = f"{prop_word} {ed} — {neighborhood}".strip(" —")
 
-            area_m2 = parse_float_area(raw_text)
+            # Na plataforma Sub100, distinguir área privativa/útil/construída de área total pelo ícone do card
+            area_m2 = None
+            usable_icon = a.select_one(".icon-area_privativa, .icon-area_util, .icon-area_construida")
+            if usable_icon and usable_icon.parent:
+                area_m2 = parse_float_area(usable_icon.parent.get_text(" ", strip=True))
+            elif not a.select_one(".icon-area_total"):
+                area_m2 = parse_float_area(raw_text)
 
             # Parse Sub100 bedrooms/suites pattern right after "Maringá - PR | ..."
             bedrooms = None

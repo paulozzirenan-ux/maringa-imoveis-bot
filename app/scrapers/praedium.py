@@ -16,6 +16,7 @@ from app.scrapers.base import (
     make_uid,
     parse_brl_price,
     parse_float_area,
+    parse_usable_area,
 )
 
 
@@ -183,16 +184,21 @@ class PraediumScraper(BaseScraper):
         if parking is None and description:
             parking = extract_int_before(description, r"vagas?")
 
-        # Prefer card spec area ("43 m²"), then URL slug ("-43m2-"), then description
+        # No Praedium, o spec <li> e o slug "-XXm2-" representam área útil; na descrição, só aceitar área útil/privativa
         area_m2 = None
-        if card_text:
-            area_m2 = parse_float_area(card_text)
+        if card is not None:
+            for li in card.select("li"):
+                li_txt = clean_whitespace(li.get_text(" ", strip=True))
+                if re.search(r"\d\s*m(?:²|2)", li_txt, re.I) and not re.search(r"\b(?:total|terreno)\b", li_txt, re.I):
+                    area_m2 = parse_float_area(li_txt)
+                    if area_m2 is not None:
+                        break
         if area_m2 is None:
             m_slug_area = re.search(r"-(\d+(?:[\.,]\d+)?)m2\b", full_url, re.I)
             if m_slug_area:
                 area_m2 = parse_float_area(f"{m_slug_area.group(1)} m²")
         if area_m2 is None and description:
-            area_m2 = parse_float_area(description)
+            area_m2 = parse_usable_area(description)
 
         image_url = ""
         ld_img = ld.get("image")
