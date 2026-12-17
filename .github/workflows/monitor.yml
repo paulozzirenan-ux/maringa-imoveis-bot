@@ -2,8 +2,8 @@ name: Monitor Imóveis Maringá-PR
 
 on:
   schedule:
-    # Roda automaticamente a cada 30 minutos, 24h por dia (UTC)
-    - cron: "*/30 * * * *"
+    # Roda automaticamente de 12 em 12 horas (00:00 e 12:00 UTC = 21:00 e 09:00 Brasília)
+    - cron: "0 */12 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
